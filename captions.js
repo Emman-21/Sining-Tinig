@@ -2,6 +2,7 @@
 (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const STORAGE_KEY = 'sining-tinig-caption-lang';
+  const ENABLED_KEY = 'sining-tinig-caption-enabled';
   const LANGUAGES = [
     { code: 'fil-PH', label: 'Tagalog (fil-PH)' },
     { code: 'en-US', label: 'English (en-US)' },
@@ -37,7 +38,20 @@
     try { localStorage.setItem(STORAGE_KEY, code); } catch {}
   }
 
+  function loadEnabled() {
+    try {
+      const saved = localStorage.getItem(ENABLED_KEY);
+      if (saved === 'false') return false;
+    } catch {}
+    return true;
+  }
+
+  function saveEnabled(val) {
+    try { localStorage.setItem(ENABLED_KEY, val ? 'true' : 'false'); } catch {}
+  }
+
   let currentLang = loadLang();
+  let enabled = loadEnabled();
   let rec = null;
   let sessionId = 0;
   let restartTimer = null;
@@ -61,6 +75,11 @@
   langLabel.textContent = 'Caption';
   langLabel.style.cssText = 'opacity:0.78;letter-spacing:0.03em;white-space:nowrap';
 
+  const toggleBtn = document.createElement('button');
+  toggleBtn.id = 'captionToggle';
+  toggleBtn.type = 'button';
+  toggleBtn.setAttribute('aria-label', 'Toggle live captions');
+
   const langSelect = document.createElement('select');
   langSelect.id = 'captionLang';
   langSelect.setAttribute('aria-label', 'Caption language');
@@ -75,7 +94,34 @@
   }
   langSelect.value = currentLang;
 
-  langWrap.append(langLabel, langSelect);
+  function updateToggleUI() {
+    toggleBtn.setAttribute('aria-pressed', String(enabled));
+    toggleBtn.textContent = enabled ? 'On' : 'Off';
+    toggleBtn.style.cssText =
+      'padding:4px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;' +
+      `font:${enabled ? '600' : '400'} 12px/1.2 ${UI_FONT_FALLBACK};outline:none;` +
+      (enabled
+        ? 'background:#1b2a52;border:1px solid #c29a62;color:#f1e6cf'
+        : 'background:#261d17;border:1px solid rgba(241,230,207,0.22);color:#b8aa96');
+    langSelect.style.opacity = enabled ? '1' : '0.55';
+  }
+  updateToggleUI();
+
+  toggleBtn.addEventListener('click', () => {
+    enabled = !enabled;
+    saveEnabled(enabled);
+    updateToggleUI();
+    if (!enabled) {
+      stopSession();
+      closePicker();
+      say('');
+    } else {
+      stopped = false;
+      if (started && !rec) launchSession();
+    }
+  });
+
+  langWrap.append(langLabel, toggleBtn, langSelect);
   document.body.appendChild(langWrap);
 
   // Prevent H, R, S, and T shortcuts from leaking while interacting with the selector.
@@ -294,11 +340,24 @@
     }
   }
 
+  function stopSession() {
+    clearTimers();
+    sessionId++;
+    if (rec) {
+      const old = rec;
+      rec = null;
+      old.onresult = null;
+      old.onerror = null;
+      old.onend = null;
+      try { old.abort(); } catch {}
+    }
+  }
+
   function scheduleRestart(forId) {
     clearTimers();
     restartTimer = setTimeout(() => {
       restartTimer = null;
-      if (forId === sessionId && started && !stopped && !rec) {
+      if (forId === sessionId && started && enabled && !stopped && !rec) {
         launchSession();
       }
     }, RESTART_DELAY_MS);
@@ -309,7 +368,7 @@
       say('Captions need Chrome or Edge. Painting still works.');
       return;
     }
-    if (!started || stopped || rec) return;
+    if (!started || !enabled || stopped || rec) return;
 
     clearTimers();
     const myId = ++sessionId;
@@ -320,7 +379,7 @@
     r.maxAlternatives = MAX_ALT;
 
     r.onresult = e => {
-      if (myId !== sessionId) return;
+      if (myId !== sessionId || !enabled) return;
       const interimParts = [];
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
@@ -366,7 +425,7 @@
       if (myId !== sessionId) return;
       rec = null;
       if (!statusMessage) say('');
-      if (!stopped && started) scheduleRestart(myId);
+      if (!stopped && started && enabled) scheduleRestart(myId);
     };
 
     rec = r;
@@ -374,7 +433,7 @@
       r.start();
     } catch {
       rec = null;
-      if (!stopped && started) scheduleRestart(myId);
+      if (!stopped && started && enabled) scheduleRestart(myId);
     }
   }
 
@@ -385,7 +444,7 @@
       say('Captions need Chrome or Edge. Painting still works.');
       return;
     }
-    if (!started) return;
+    if (!started || !enabled) return;
 
     if (rec) {
       const old = rec;
@@ -398,7 +457,7 @@
           clearTimeout(handoffTimer);
           handoffTimer = null;
         }
-        if (targetId === sessionId && started && !stopped && !rec) {
+        if (targetId === sessionId && started && enabled && !stopped && !rec) {
           launchSession();
         }
       };
@@ -418,7 +477,7 @@
     currentLang = next;
     saveLang(currentLang);
     say('');
-    if (started) {
+    if (started && enabled) {
       stopped = false;
       switchLanguage();
     }
@@ -567,6 +626,6 @@
   document.getElementById('start').addEventListener('click', () => {
     started = true;
     stopped = false;
-    if (!rec) launchSession();
+    if (enabled && !rec) launchSession();
   });
 })();
