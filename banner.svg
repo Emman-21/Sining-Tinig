@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 320" width="1000" height="320" role="img" aria-label="Sining-Tinig — Ang boses mo, hinahabi bilang sining. Your voice, woven into art.">
+  <defs>
+    <!-- Warm abaca linen background matching index.html -->
+    <radialGradient id="abacaBg" cx="50%" cy="42%" r="72%" fx="50%" fy="42%">
+      <stop offset="0%" stop-color="#f6efe0" />
+      <stop offset="56%" stop-color="#ebe1cb" />
+      <stop offset="100%" stop-color="#d9ccb0" />
+    </radialGradient>
+
+    <!-- Soft vignette overlay matching #overlay::before -->
+    <radialGradient id="vignette" cx="50%" cy="44%" r="65%">
+      <stop offset="0%" stop-color="#fffaee" stop-opacity="0.22" />
+      <stop offset="58%" stop-color="#fffaee" stop-opacity="0" />
+      <stop offset="100%" stop-color="#4a2c1d" stop-opacity="0.09" />
+    </radialGradient>
+
+    <!-- Subtle woven crosshatch texture -->
+    <pattern id="linenGrid" width="6" height="6" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="0.5" x2="6" y2="0.5" stroke="#6e4a2a" stroke-opacity="0.045" stroke-width="1" />
+      <line x1="0.5" y1="0" x2="0.5" y2="6" stroke="#1b2a52" stroke-opacity="0.038" stroke-width="1" />
+    </pattern>
+
+    <!-- Batangas hablon over/under weave pattern for the title letters -->
+    <pattern id="hablonWeave" width="16" height="16" patternUnits="userSpaceOnUse">
+      <!-- Base fiber ground -->
+      <rect width="16" height="16" fill="#162447" />
+      <!-- Horizontal weft threads (abaca gold, madder red, sienna) -->
+      <rect x="0" y="0" width="16" height="3.2" fill="#bd8d3e" />
+      <rect x="0" y="4" width="16" height="3.2" fill="#872920" />
+      <rect x="0" y="8" width="16" height="3.2" fill="#d6ab56" />
+      <rect x="0" y="12" width="16" height="3.2" fill="#945229" />
+      <!-- Vertical warp threads (indigo, light indigo, sienna, madder) -->
+      <rect x="0" y="0" width="3.2" height="16" fill="#162447" />
+      <rect x="4" y="0" width="3.2" height="16" fill="#22386e" />
+      <rect x="8" y="0" width="3.2" height="16" fill="#6e3a1f" />
+      <rect x="12" y="0" width="3.2" height="16" fill="#335096" />
+      <!-- Over-crossing weft bridges (plain weave checkerboard) -->
+      <rect x="0" y="0" width="3.2" height="3.2" fill="#d6ab56" />
+      <rect x="8" y="0" width="3.2" height="3.2" fill="#bd8d3e" />
+      <rect x="4" y="4" width="3.2" height="3.2" fill="#ad3b2c" />
+      <rect x="12" y="4" width="3.2" height="3.2" fill="#872920" />
+      <rect x="0" y="8" width="3.2" height="3.2" fill="#bd8d3e" />
+      <rect x="8" y="8" width="3.2" height="3.2" fill="#d6ab56" />
+      <rect x="4" y="12" width="3.2" height="3.2" fill="#945229" />
+      <rect x="12" y="12" width="3.2" height="3.2" fill="#ad3b2c" />
+      <!-- Subtle loom crease highlights/shadows -->
+      <rect x="0" y="3.2" width="16" height="0.8" fill="#1a100a" fill-opacity="0.22" />
+      <rect x="0" y="11.2" width="16" height="0.8" fill="#1a100a" fill-opacity="0.22" />
+      <rect x="3.2" y="0" width="0.8" height="16" fill="#1a100a" fill-opacity="0.18" />
+      <rect x="11.2" y="0" width="0.8" height="16" fill="#1a100a" fill-opacity="0.18" />
+    </pattern>
+
+    <!-- Loom divider rule gradient matching .loom-rule -->
+    <linearGradient id="loomRule" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1b2a52" stop-opacity="0" />
+      <stop offset="22%" stop-color="#1b2a52" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#c29a62" stop-opacity="1" />
+      <stop offset="78%" stop-color="#962f25" stop-opacity="0.92" />
+      <stop offset="100%" stop-color="#962f25" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Subtle woven text drop shadow -->
+    <filter id="textShadow" x="-5%" y="-10%" width="110%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1a120d" flood-opacity="0.18" />
+    </filter>
+
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1000" height="320" rx="16" />
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Linen ground -->
+    <rect width="1000" height="320" fill="url(#abacaBg)" />
+    <rect width="1000" height="320" fill="url(#linenGrid)" />
+    <rect width="1000" height="320" fill="url(#vignette)" />
+
+    <!-- Flowing silk sound-wave background threads -->
+    <g fill="none" stroke-linecap="round">
+      <path d="M -20 68 C 180 28, 340 112, 520 64 C 700 18, 840 96, 1020 56" stroke="#22386e" stroke-opacity="0.18" stroke-width="1.6" />
+      <path d="M -20 92 C 150 132, 360 40, 560 98 C 740 148, 870 54, 1020 88" stroke="#c29a62" stroke-opacity="0.24" stroke-width="2.0" />
+      <path d="M -20 124 C 210 74, 390 176, 590 118 C 780 62, 880 152, 1020 116" stroke="#962f25" stroke-opacity="0.14" stroke-width="1.4" />
+      <path d="M -20 158 C 190 202, 380 110, 570 162 C 760 212, 860 128, 1020 164" stroke="#335096" stroke-opacity="0.15" stroke-width="1.8" />
+      <path d="M -20 196 C 170 152, 350 242, 550 188 C 750 134, 880 226, 1020 190" stroke="#945229" stroke-opacity="0.18" stroke-width="1.5" />
+      <path d="M -20 228 C 200 268, 390 184, 580 232 C 760 278, 870 198, 1020 234" stroke="#22386e" stroke-opacity="0.15" stroke-width="1.9" />
+      <path d="M -20 258 C 160 220, 340 296, 530 250 C 720 204, 850 282, 1020 252" stroke="#c29a62" stroke-opacity="0.22" stroke-width="1.6" />
+      <path d="M -20 284 C 220 248, 410 314, 610 272 C 790 236, 890 298, 1020 278" stroke="#962f25" stroke-opacity="0.13" stroke-width="1.3" />
+      <path d="M -20 42 C 210 78, 390 12, 600 50 C 790 84, 900 24, 1020 46" stroke="#945229" stroke-opacity="0.15" stroke-width="1.2" />
+    </g>
+
+    <!-- Woven Title: Sining-Tinig -->
+    <text
+      x="500"
+      y="142"
+      text-anchor="middle"
+      font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', serif"
+      font-weight="700"
+      font-size="88"
+      letter-spacing="1"
+      fill="url(#hablonWeave)"
+      stroke="#1e2235"
+      stroke-opacity="0.22"
+      stroke-width="0.9"
+      filter="url(#textShadow)"
+    >Sining-Tinig</text>
+
+    <!-- Loom divider rule -->
+    <rect x="395" y="176" width="210" height="2.5" rx="1.25" fill="url(#loomRule)" />
+
+    <!-- Filipino tagline (italic Georgia serif matching .tagline-fil) -->
+    <text
+      x="500"
+      y="220"
+      text-anchor="middle"
+      font-family="Georgia, 'Palatino Linotype', 'Book Antiqua', serif"
+      font-style="italic"
+      font-weight="600"
+      font-size="27"
+      letter-spacing="0.27"
+      fill="#201c2d"
+    >Ang boses mo, hinahabi bilang sining.</text>
+
+    <!-- English tagline (sans-serif matching .tagline-en) -->
+    <text
+      x="500"
+      y="252"
+      text-anchor="middle"
+      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+      font-weight="400"
+      font-size="16"
+      letter-spacing="0.8"
+      fill="#6b4125"
+    >Your voice, woven into art.</text>
+  </g>
+
+  <!-- Subtle abaca-gold frame border for crisp contrast on GitHub light & dark themes -->
+  <rect x="0.75" y="0.75" width="998.5" height="318.5" rx="15.25" fill="none" stroke="#c29a62" stroke-opacity="0.45" stroke-width="1.5" />
+</svg>

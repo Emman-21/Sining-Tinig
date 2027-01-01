@@ -1,9 +1,10 @@
-# Sining-Tinig
+<div align="center">
+  <img src="./banner.svg" alt="Sining-Tinig — Ang boses mo, hinahabi bilang sining. Your voice, woven into art." width="100%" />
+</div>
 
-> *"Ang boses mo, hinahabi bilang sining."*  
-> **Your voice, woven into art.**
-
-**Sining-Tinig** is an interactive, voice-driven generative textile web experience inspired by **Batangas *hablon*** handloom weaving. Speak, hum, or sing into your microphone to weave organic earth-and-indigo brushstrokes across an unbleached abaca canvas — while your spoken words are woven directly onto the cloth as live captions.
+<p align="center">
+  <strong>Sining-Tinig</strong> is an interactive, voice-driven generative textile web experience inspired by <strong>Batangas <em>hablon</em></strong> handloom weaving. Speak, hum, or sing into your microphone to weave organic earth-and-indigo brushstrokes across an unbleached abaca canvas — while your spoken words are woven directly onto the cloth as live captions.
+</p>
 
 ---
 
@@ -74,6 +75,7 @@ A compact bottom-left meter displays live loudness, detected pitch (0–100 and 
 Sining-Tinig/
 ├── index.html    # Animated hablon start screen, p5.js weaving sketch, Web Audio pitch/loudness analysis, HUD
 ├── captions.js   # Live Filipino (fil-PH) captions woven onto the canvas via Web Speech API
+├── banner.svg    # Centered hablon-styled title & bilingual tagline banner for this README
 └── README.md     # Project documentation
 ```
 
