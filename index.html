@@ -630,6 +630,14 @@
     }
 
     function keyPressed() {
+      const el = document.activeElement;
+      if (el && (
+        el.tagName === 'SELECT' ||
+        el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' ||
+        el.isContentEditable ||
+        (el.closest && el.closest('[data-caption-ui]'))
+      )) return;
       if (key === 'h' || key === 'H') document.getElementById('hud').classList.toggle('hidden');
       if (key === 's' || key === 'S') saveCanvas('hablon-weave', 'png');
       if ((key === 'r' || key === 'R') && audio.state === 'listening') startCycle(false);
