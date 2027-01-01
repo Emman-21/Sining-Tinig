@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sining Tinig — Hablon Weave</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.11.1/lib/p5.min.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; overflow: hidden; background: #e9dfc8; }
+    canvas { display: block; }
+
+    /* Start overlay */
+    #overlay {
+      position: fixed; inset: 0; z-index: 20; overflow: hidden;
+      background-color: #e9dfc8;
+      background-image:
+        repeating-linear-gradient(0deg, rgba(110, 74, 42, 0.032) 0 1px, transparent 1px 6px),
+        repeating-linear-gradient(90deg, rgba(27, 42, 82, 0.028) 0 1px, transparent 1px 6px),
+        radial-gradient(ellipse at 50% 42%, #f6efe0 0%, #ebe1cb 56%, #d9ccb0 100%);
+      transition: background-color 0.85s ease, opacity 0.85s ease;
+    }
+    #overlay.hidden { display: none; }
+    #overlay.unraveling {
+      pointer-events: none;
+      background-color: transparent;
+      background-image: none;
+    }
+    #overlay::before {
+      content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background: radial-gradient(ellipse at 50% 44%, rgba(255,250,238,0.22) 0%, transparent 58%, rgba(74,44,29,0.08) 100%);
+      transition: opacity 0.65s ease;
+    }
+    #overlay.unraveling::before { opacity: 0; }
+    #heroCanvas {
+      position: absolute; inset: 0; z-index: 1;
+      width: 100%; height: 100%; display: block; pointer-events: none;
+    }
+    .hero-content {
+      position: relative; z-index: 2;
+      height: 100%; width: 100%; box-sizing: border-box;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: clamp(18px, 4vw, 44px);
+      text-align: center;
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .hero-title-spacer {
+      width: min(92vw, 1180px);
+      height: clamp(104px, 27vh, 260px);
+      flex-shrink: 0;
+    }
+    .loom-rule {
+      width: clamp(96px, 18vw, 190px); height: 2px; margin: 0 auto 14px;
+      background: linear-gradient(90deg, transparent, #1b2a52 22%, #c29a62 50%, #962f25 78%, transparent);
+      opacity: 0.88;
+    }
+    .tagline {
+      margin-top: clamp(4px, 1.4vh, 14px);
+      opacity: 0; transform: translateY(10px);
+      animation: heroRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1.15s forwards;
+    }
+    .tagline-fil {
+      margin: 0;
+      color: #201c2d;
+      font: italic 600 clamp(18px, 2.5vw, 28px)/1.3 Georgia, "Palatino Linotype", "Book Antiqua", serif;
+      letter-spacing: 0.01em;
+      text-shadow: 0 1px 0 rgba(255, 250, 238, 0.7);
+    }
+    .tagline-en {
+      margin: 6px 0 0;
+      color: #6b4125;
+      font: 400 clamp(13px, 1.35vw, 16px)/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: 0.04em;
+    }
+    @keyframes heroRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes startGlow {
+      0%, 100% {
+        box-shadow:
+          0 10px 28px rgba(22, 36, 71, 0.38),
+          0 0 0 0 rgba(206, 158, 76, 0.36),
+          0 0 18px rgba(194, 154, 98, 0.24);
+      }
+      50% {
+        box-shadow:
+          0 12px 34px rgba(22, 36, 71, 0.48),
+          0 0 0 10px rgba(206, 158, 76, 0),
+          0 0 32px rgba(214, 171, 86, 0.56);
+      }
+    }
+    #start {
+      margin-top: clamp(20px, 4vh, 36px);
+      padding: 16px 38px;
+      border: 1px solid rgba(214, 171, 86, 0.72);
+      border-radius: 999px;
+      cursor: pointer;
+      background: linear-gradient(135deg, #162347 0%, #243b73 54%, #182952 100%);
+      color: #f6ecd7;
+      font: 600 clamp(17px, 2vw, 21px)/1.2 Georgia, "Times New Roman", serif;
+      letter-spacing: 0.025em;
+      text-shadow: 0 1px 2px rgba(10, 14, 28, 0.45);
+      opacity: 0; transform: translateY(8px);
+      animation:
+        heroRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.85s forwards,
+        startGlow 3.2s ease-in-out 1.6s infinite;
+      transition: transform 0.16s ease, filter 0.16s ease, opacity 0.35s ease;
+    }
+    #start:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-2px); }
+    #start:active:not(:disabled) { transform: translateY(0); }
+    #start:focus-visible { outline: 3px solid #c29a62; outline-offset: 4px; }
+    #start:disabled { opacity: 0.75; cursor: progress; animation: none; }
+    .hero-hint {
+      margin: 12px 0 0;
+      color: rgba(74, 44, 29, 0.74);
+      font: 400 12px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif;
+      letter-spacing: 0.03em;
+      opacity: 0; transform: translateY(6px);
+      animation: heroRise 0.7s ease 1.45s forwards;
+    }
+    #overlay.unraveling .tagline,
+    #overlay.unraveling #start,
+    #overlay.unraveling .hero-hint {
+      opacity: 0 !important;
+      transform: translateY(10px) !important;
+      animation: none !important;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    #overlay.instant-ui .tagline,
+    #overlay.instant-ui #start,
+    #overlay.instant-ui .hero-hint {
+      opacity: 1; transform: none; animation: none;
+    }
+    #overlay.instant-ui #start {
+      animation: startGlow 3.2s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #overlay, #overlay::before, #overlay.unraveling .tagline,
+      #overlay.unraveling #start, #overlay.unraveling .hero-hint {
+        transition: none !important;
+      }
+      .tagline, #start, .hero-hint, #overlay.instant-ui #start {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      #start {
+        box-shadow: 0 10px 26px rgba(22, 36, 71, 0.38), 0 0 18px rgba(194, 154, 98, 0.28);
+      }
+    }
+
+    /* Status / error message */
+    #msg {
+      position: fixed; left: 50%; top: 20px; transform: translateX(-50%); z-index: 30;
+      max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 8px;
+      background: rgba(28, 22, 18, 0.82); color: #f1e6cf; text-align: center;
+      font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    #msg.hidden { display: none; }
+    #msg.error { background: #7d2e24; font-weight: 600; }
+
+    /* Live input meter */
+    #hud {
+      position: fixed; left: 16px; bottom: 16px; z-index: 10; width: 200px;
+      padding: 10px 12px; border-radius: 8px;
+      background: rgba(28, 22, 18, 0.7); color: #f1e6cf;
+      font: 12px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    #hud.hidden { display: none; }
+    #hud .row { display: flex; justify-content: space-between; margin-top: 6px; }
+    #hud .bar { height: 5px; margin-top: 3px; background: rgba(241,230,207,.15); border-radius: 3px; overflow: hidden; }
+    #hud .bar i { display: block; height: 100%; width: 0; background: #c29a62; }
+    #hud #pitchBar { background: linear-gradient(90deg, #8c5a32, #34519a); }
+    #dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6b5d50; margin-right: 6px; }
+    #dot.on { background: #c29a62; box-shadow: 0 0 6px #c29a62; }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-content">
+      <h1 class="sr-only">Sining-Tinig</h1>
+      <div id="titleAnchor" class="hero-title-spacer" aria-hidden="true"></div>
+      <div class="tagline">
+        <div class="loom-rule" aria-hidden="true"></div>
+        <p class="tagline-fil">Ang boses mo, hinahabi bilang sining.</p>
+        <p class="tagline-en">Your voice, woven into art.</p>
+      </div>
+      <button id="start" type="button">Speak or Hum to Paint</button>
+      <p class="hero-hint">Loudness shapes the stroke · pitch shifts the dye</p>
+    </div>
+  </div>
+
+  <div id="msg" class="hidden" role="status" aria-live="polite"></div>
+
+  <div id="hud" class="hidden" aria-hidden="true">
+    <div><span id="dot"></span><span id="state">Listening</span></div>
+    <div class="row"><span>Loudness</span><span id="volVal">0</span></div>
+    <div class="bar"><i id="volBar"></i></div>
+    <div class="row"><span>Pitch</span><span id="pitVal">—</span></div>
+    <div class="bar"><i id="pitchBar"></i></div>
+    <div class="row" style="opacity:.6"><span>H hide · R re-weave · S save</span></div>
+  </div>
+
+  <script>
+    // ===================== Weave settings =====================
+    // Palettes inspired by Batangas hablon: abaca/earth dyes and indigo.
+    // Index i in EARTH pairs with index i in INDIGO; pitch blends between them.
+    const EARTH  = ['#4a2c1d', '#6b3f23', '#8c5a32', '#a8743f', '#c29a62', '#7d2e24', '#d8c39a'];
+    const INDIGO = ['#0f1a33', '#1b2a52', '#263d78', '#34519a', '#4f6db8', '#2a2f5e', '#8ea3cf'];
+    const BG = [233, 223, 200];
+
+    const MAX_SHUTTLES = 6;   // threads drawn simultaneously
+    const STEPS_PER_FRAME = 5;
+    const STEP_LEN = 3;       // px per brush step
+
+    let earthRGB, indigoRGB;
+    let spacing, cols, rows, pattern, queue, active, pauseFrames, zOff;
+
+    // Driven by the microphone (0–100).
+    const ui = { volume: 0, pitch: 50 };
+
+    // ===================== Audio settings =====================
+    const PITCH_MIN_HZ = 80;
+    const PITCH_MAX_HZ = 400;
+    const CALIBRATE_MS = 800;       // listen to the room before painting
+    const GATE = {
+      openRatio: 3.0,               // voice must be ~10 dB above the noise floor
+      closeRatio: 2.0,              // hysteresis so the gate doesn't flutter
+      minOpen: 0.006,               // absolute minimum RMS to count as voice
+      attackFrames: 3,              // frames above threshold before opening
+      holdFrames: 18,               // frames of quiet before pausing (~0.3 s)
+      maxUnpitched: 90,             // ~1.5 s of unpitched sound ⇒ treat as noise
+    };
+    const CLARITY_MIN = 0.6;        // autocorrelation peak needed to trust a pitch
+    const LOUDNESS_RANGE_DB = 30;   // dB above the gate that maps to volume 100
+
+    const audio = {
+      state: 'idle',                // idle | calibrating | listening
+      ctx: null, stream: null, analyser: null, buf: null, corr: null,
+      calib: [], calibUntil: 0, noiseFloor: 0.003,
+      gateOpen: false, above: 0, below: 0, unpitched: 0,
+      pitchHist: [], hz: 0, silentFrames: 0,
+    };
+
+    // ===================== p5 lifecycle =====================
+    function hexToRGB(h) {
+      const n = parseInt(h.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function setup() {
+      pixelDensity(Math.min(displayDensity(), 2));
+      createCanvas(windowWidth, windowHeight);
+      earthRGB = EARTH.map(hexToRGB);
+      indigoRGB = INDIGO.map(hexToRGB);
+      document.getElementById('start').addEventListener('click', startMic);
+      resetCanvas();
+      startCycle(true);
+    }
+
+    function draw() {
+      const voiced = audio.state === 'idle' ? false : analyzeAudio();
+      if (frameCount % 3 === 0) updateHUD(voiced);
+      updateSilenceMessage(voiced);
+
+      if (audio.state !== 'listening') return;
+
+      if (pauseFrames > 0) {
+        if (--pauseFrames === 0) startCycle(false);
+        return;
+      }
+
+      if (!voiced) return; // pause painting during silence
+
+      // Fill shuttles. Weft waits until every warp thread is finished,
+      // so weft "over" segments sit on top and "under" gaps reveal the warp.
+      while (active.length < MAX_SHUTTLES && queue.length) {
+        const next = queue[0];
+        if (next.dir === 'weft' && active.some(s => s.dir === 'warp')) break;
+        queue.shift();
+        next.p = -spacing;
+        next.len = (next.dir === 'warp' ? height : width) + spacing;
+        active.push(next);
+      }
+
+      for (const s of active) {
+        for (let k = 0; k < STEPS_PER_FRAME && s.p < s.len; k++) stepThread(s);
+      }
+      active = active.filter(s => s.p < s.len);
+
+      if (!active.length && !queue.length) pauseFrames = 150; // admire, then re-weave
+    }
+
+    // ===================== Weaving =====================
+    // Unbleached-fibre ground with faint specks.
+    function resetCanvas() {
+      background(...BG);
+      for (let i = 0; i < (width * height) / 400; i++) {
+        const d = random() < 0.5 ? 0 : 255;
+        stroke(d, d * 0.9, d * 0.75, random(8, 22));
+        strokeWeight(random(0.5, 1.2));
+        const x = random(width), y = random(height), a = random(TWO_PI), l = random(2, 7);
+        line(x, y, x + cos(a) * l, y + sin(a) * l);
+      }
+    }
+
+    // Symmetric plaid band sequence (shared by warp & weft → checks).
+    function makePattern() {
+      const unit = [];
+      const target = floor(random(10, 20));
+      while (unit.length < target) {
+        const ci = floor(random(EARTH.length));
+        const w = random([1, 1, 2, 2, 3, 4, 6]);
+        for (let k = 0; k < w; k++) unit.push(ci);
+      }
+      return unit.concat(unit.slice().reverse());
+    }
+
+    function startCycle(first) {
+      noiseSeed(floor(random(1e6)));
+      zOff = random(1000);
+      spacing = constrain(round(min(width, height) / 34), 14, 34);
+      cols = ceil(width / spacing) + 1;
+      rows = ceil(height / spacing) + 1;
+      pattern = makePattern();
+      if (!first) { noStroke(); fill(...BG, 190); rect(0, 0, width, height); }
+
+      queue = [];
+      for (let c = 0; c < cols; c++) queue.push({ dir: 'warp', idx: c });
+      for (let r = 0; r < rows; r++) queue.push({ dir: 'weft', idx: r });
+      active = [];
+      pauseFrames = 0;
+    }
+
+    function threadColor(s, pit, p) {
+      const ci = pattern[s.idx % pattern.length];
+      const t = constrain(pit + (noise(s.idx * 0.3, p * 0.002, zOff) - 0.5) * 0.35, 0, 1);
+      const e = earthRGB[ci], n = indigoRGB[ci];
+      return [lerp(e[0], n[0], t), lerp(e[1], n[1], t), lerp(e[2], n[2], t)];
+    }
+
+    function stepThread(s) {
+      const vol = ui.volume / 100, pit = ui.pitch / 100;
+      const p0 = s.p, p1 = s.p + STEP_LEN;
+      s.p = p1;
+
+      const base = s.idx * spacing + spacing / 2;
+      const f = ((p0 % spacing) + spacing) % spacing / spacing;
+      const cell = floor(p0 / spacing);
+      let edge;
+
+      if (s.dir === 'weft') {
+        const over = (cell + s.idx) % 2 === 0; // plain weave
+        if (!over) {
+          // Shadow where the weft dives under a warp thread.
+          if (f * spacing < STEP_LEN || f * spacing > spacing - STEP_LEN) {
+            const y = base + wobble(s, p0);
+            const w = spacing * lerp(0.35, 1.5, vol);
+            stroke(20, 14, 10, 45); strokeWeight(2);
+            line(p0, y - w / 2, p0, y + w / 2);
+          }
+          return;
+        }
+        edge = pow(sin(PI * f), 0.4);             // taper as it curves down
+      } else {
+        edge = 0.7 + 0.3 * pow(sin(PI * f), 0.5);  // gentle rhythm on warp
+      }
+
+      const w = spacing * lerp(0.35, 1.5, vol);    // volume → stroke width
+      const nb = floor(lerp(4, 12, vol));           // volume → bristle count
+      const col = threadColor(s, pit, p0);          // pitch → colour
+      const wob0 = wobble(s, p0), wob1 = wobble(s, p1);
+
+      for (let i = 0; i < nb; i++) {
+        const o = (i / (nb - 1) - 0.5) * w;
+        const j0 = (noise(i * 3.1, p0 * 0.03, s.idx + zOff) - 0.5) * w * 0.25;
+        const j1 = (noise(i * 3.1, p1 * 0.03, s.idx + zOff) - 0.5) * w * 0.25;
+        const dry = pow(noise(i * 7.7 + s.idx, p0 * 0.02, zOff), 1.5) * 1.8; // dry-brush breaks
+        const a = constrain(255 * edge * dry, 0, 235);
+        const shade = (noise(i * 1.7, s.idx * 0.9) - 0.5) * 40;
+        stroke(col[0] + shade, col[1] + shade, col[2] + shade, a);
+        strokeWeight((w / nb) * random(0.8, 1.7));
+        const c0 = base + wob0 + o + j0, c1 = base + wob1 + o + j1;
+        if (s.dir === 'warp') line(c0, p0, c1, p1);
+        else line(p0, c0, p1, c1);
+      }
+    }
+
+    // Perlin-noise drift of the thread's centre line.
+    function wobble(s, p) {
+      const k = s.dir === 'warp' ? 0 : 500;
+      return (noise(s.idx * 0.15 + k, p * 0.004, zOff) - 0.5) * spacing * 0.9;
+    }
+
+    // ===================== Microphone =====================
+    async function startMic() {
+      const btn = document.getElementById('start');
+      btn.disabled = true;
+      btn.textContent = 'Requesting microphone…';
+      hideMessage();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showMessage('This page can’t use the microphone here. Open it from http://localhost or an https:// address in a current browser.', true);
+        resetButton();
+        if (window.heroIntro) window.heroIntro.restore();
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+        });
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') await ctx.resume();
+
+        // Mic → high-pass (cut rumble/hum) → low-pass (tame hiss) → analyser.
+        const src = ctx.createMediaStreamSource(stream);
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 70;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass';  lp.frequency.value = 2000;
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = ctx.sampleRate > 60000 ? 4096 : 2048; // ≥ 2 periods of 80 Hz
+        src.connect(hp).connect(lp).connect(analyser);
+
+        Object.assign(audio, {
+          ctx, stream, analyser,
+          buf: new Float32Array(analyser.fftSize),
+          corr: new Float32Array(Math.ceil(ctx.sampleRate / PITCH_MIN_HZ) + 2),
+          state: 'calibrating', calib: [], calibUntil: millis() + CALIBRATE_MS,
+          gateOpen: false, above: 0, below: 0, unpitched: 0, pitchHist: [], hz: 0, silentFrames: 0,
+        });
+
+        stream.getAudioTracks().forEach(t => t.addEventListener('ended', onMicLost));
+        if (window.heroIntro) window.heroIntro.finish();
+        else document.getElementById('overlay').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        showMessage('Calibrating… stay quiet for a moment.');
+      } catch (err) {
+        showMessage(micErrorText(err), true);
+        resetButton();
+        if (window.heroIntro) window.heroIntro.restore();
+      }
+    }
+
+    function micErrorText(err) {
+      switch (err && err.name) {
+        case 'NotAllowedError':
+        case 'SecurityError':
+          return 'Microphone access was denied. Click the camera/mic icon in the address bar (or your browser’s site settings), allow the microphone, then press “Speak or Hum to Paint” again.';
+        case 'NotFoundError':
+        case 'OverconstrainedError':
+          return 'No microphone was found. Plug one in or enable it in your system settings, then try again.';
+        case 'NotReadableError':
+          return 'The microphone is busy or blocked by another app. Close other apps using it, then try again.';
+        default:
+          return 'Couldn’t start the microphone' + (err && err.message ? ': ' + err.message : '.') + ' Please try again.';
+      }
+    }
+
+    function onMicLost() {
+      stopAudio();
+      document.getElementById('overlay').classList.remove('hidden');
+      document.getElementById('hud').classList.add('hidden');
+      resetButton();
+      showMessage('The microphone was disconnected. Press the button to reconnect.', true);
+    }
+
+    function stopAudio() {
+      if (audio.stream) audio.stream.getTracks().forEach(t => t.stop());
+      if (audio.ctx) audio.ctx.close();
+      Object.assign(audio, { state: 'idle', ctx: null, stream: null, analyser: null, gateOpen: false });
+    }
+
+    function resetButton() {
+      const btn = document.getElementById('start');
+      btn.disabled = false;
+      btn.textContent = 'Speak or Hum to Paint';
+    }
+
+    // Runs every frame. Returns true while a voice is heard.
+    function analyzeAudio() {
+      const a = audio;
+      a.analyser.getFloatTimeDomainData(a.buf);
+      let sum = 0;
+      for (let i = 0; i < a.buf.length; i++) sum += a.buf[i] * a.buf[i];
+      const rms = Math.sqrt(sum / a.buf.length);
+
+      // 1) Measure the room's noise floor before painting.
+      if (a.state === 'calibrating') {
+        a.calib.push(rms);
+        if (millis() >= a.calibUntil) {
+          const sorted = a.calib.slice().sort((x, y) => x - y);
+          a.noiseFloor = constrain(sorted[floor(sorted.length / 2)], 0.0005, 0.05);
+          a.state = 'listening';
+          showMessage('Listening — speak or hum to paint.');
+        }
+        return false;
+      }
+
+      // 2) Noise gate with hysteresis, attack and hold.
+      const openT = Math.max(a.noiseFloor * GATE.openRatio, GATE.minOpen);
+      const closeT = Math.max(a.noiseFloor * GATE.closeRatio, GATE.minOpen * 0.7);
+
+      if (!a.gateOpen) {
+        a.above = rms > openT ? a.above + 1 : 0;
+        if (a.above >= GATE.attackFrames) {
+          a.gateOpen = true; a.below = 0; a.unpitched = 0;
+        } else {
+          // Track the room slowly upward, quickly downward.
+          a.noiseFloor += (rms - a.noiseFloor) * (rms < a.noiseFloor ? 0.05 : 0.005);
+        }
+      } else {
+        a.below = rms < closeT ? a.below + 1 : 0;
+        if (a.below >= GATE.holdFrames) closeGate();
+      }
+
+      if (!a.gateOpen) {
+        ui.volume += (0 - ui.volume) * 0.05;
+        return false;
+      }
+
+      // 3) Loudness → ui.volume (dB above the gate, fast attack / slow release).
+      const db = 20 * Math.log10(rms / openT);
+      const volTarget = constrain((db / LOUDNESS_RANGE_DB) * 100, 0, 100);
+      ui.volume += (volTarget - ui.volume) * (volTarget > ui.volume ? 0.25 : 0.08);
+
+      // 4) Pitch → ui.pitch (log scale 80–800 Hz, median + exponential smoothing).
+      const hz = detectPitch(a.buf, a.ctx.sampleRate);
+      if (hz) {
+        a.unpitched = 0;
+        a.pitchHist.push(hz);
+        if (a.pitchHist.length > 5) a.pitchHist.shift();
+        const med = a.pitchHist.slice().sort((x, y) => x - y)[a.pitchHist.length >> 1];
+        a.hz = med;
+        const pitTarget = constrain(100 * Math.log(med / PITCH_MIN_HZ) / Math.log(PITCH_MAX_HZ / PITCH_MIN_HZ), 0, 100);
+        ui.pitch += (pitTarget - ui.pitch) * 0.12;
+      } else if (++a.unpitched > GATE.maxUnpitched) {
+        // Long, loud, toneless sound (fan, traffic, typing) — learn it as noise.
+        a.noiseFloor = Math.min(rms, 0.2);
+        closeGate();
+        return false;
+      }
+      return true;
+    }
+
+    function closeGate() {
+      audio.gateOpen = false;
+      audio.above = 0;
+      audio.pitchHist.length = 0;
+    }
+
+    // Normalised autocorrelation over lags for 80–800 Hz.
+    // Picks the first peak close to the strongest one (avoids octave errors),
+    // refined with parabolic interpolation. Returns Hz or null if unclear.
+    function detectPitch(buf, rate) {
+      const minLag = Math.floor(rate / PITCH_MAX_HZ);
+      const maxLag = Math.min(Math.ceil(rate / PITCH_MIN_HZ), Math.floor(buf.length / 2));
+      const n = buf.length - (maxLag + 1);
+      const r = audio.corr;
+
+      for (let lag = minLag; lag <= maxLag + 1; lag++) {
+        let xy = 0, xx = 0, yy = 0;
+        for (let i = 0; i < n; i++) {
+          const x = buf[i], y = buf[i + lag];
+          xy += x * y; xx += x * x; yy += y * y;
+        }
+        const d = Math.sqrt(xx * yy);
+        r[lag] = d > 0 ? xy / d : 0;
+      }
+
+      // Skip the slope falling away from lag 0.
+      let start = minLag;
+      while (start < maxLag && r[start + 1] <= r[start]) start++;
+
+      let best = 0;
+      for (let lag = start; lag <= maxLag; lag++) if (r[lag] > best) best = r[lag];
+      if (best < CLARITY_MIN) return null;
+
+      let lag = start;
+      while (lag < maxLag && r[lag] < best * 0.9) lag++;
+      while (lag < maxLag && r[lag + 1] > r[lag]) lag++;
+
+      let shift = 0;
+      if (lag > minLag) {
+        const y0 = r[lag - 1], y1 = r[lag], y2 = r[lag + 1];
+        const denom = y0 - 2 * y1 + y2;
+        if (denom !== 0) shift = constrain((y0 - y2) / (2 * denom), -0.5, 0.5);
+      }
+      const hz = rate / (lag + shift);
+      return hz >= PITCH_MIN_HZ * 0.95 && hz <= PITCH_MAX_HZ * 1.05 ? hz : null;
+    }
+
+    // ===================== UI helpers =====================
+    function showMessage(text, isError = false) {
+      const el = document.getElementById('msg');
+      el.textContent = text;
+      el.classList.toggle('error', isError);
+      el.classList.remove('hidden');
+    }
+
+    function hideMessage() {
+      document.getElementById('msg').classList.add('hidden');
+    }
+
+    function updateSilenceMessage(voiced) {
+      if (audio.state !== 'listening') return;
+      const el = document.getElementById('msg');
+      if (voiced) {
+        audio.silentFrames = 0;
+        if (!el.classList.contains('error')) hideMessage();
+      } else if (++audio.silentFrames === 120) {
+        showMessage('Paused — speak or hum to keep weaving.');
+      }
+    }
+
+    function updateHUD(voiced) {
+      if (audio.state === 'idle') return;
+      document.getElementById('dot').classList.toggle('on', voiced);
+      document.getElementById('state').textContent =
+        audio.state === 'calibrating' ? 'Calibrating…' : voiced ? 'Painting' : 'Listening (paused)';
+      document.getElementById('volVal').textContent = Math.round(ui.volume);
+      document.getElementById('volBar').style.width = ui.volume + '%';
+      document.getElementById('pitVal').textContent =
+        audio.hz ? `${Math.round(ui.pitch)} · ${Math.round(audio.hz)} Hz` : '—';
+      document.getElementById('pitchBar').style.width = ui.pitch + '%';
+    }
+
+    function keyPressed() {
+      if (key === 'h' || key === 'H') document.getElementById('hud').classList.toggle('hidden');
+      if (key === 's' || key === 'S') saveCanvas('hablon-weave', 'png');
+      if ((key === 'r' || key === 'R') && audio.state === 'listening') startCycle(false);
+    }
+
+    function windowResized() {
+      resizeCanvas(windowWidth, windowHeight);
+      resetCanvas();
+      startCycle(true);
+    }
+  </script>
+
+  <script>
+    // ===================== Animated Hablon Start Screen =====================
+    (() => {
+      const overlay = document.getElementById('overlay');
+      const canvas = document.getElementById('heroCanvas');
+      const anchor = document.getElementById('titleAnchor');
+      const startBtn = document.getElementById('start');
+      if (!overlay || !canvas || !anchor || !startBtn) return;
+
+      const ctx = canvas.getContext('2d');
+      const motionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let reducedMotion = motionMQ.matches;
+
+      // Batangas hablon dye families: indigo, sienna, abaca gold, madder red.
+      const PALETTE = [
+        [22, 36, 71],   // 0 deep indigo
+        [34, 56, 110],  // 1 indigo
+        [51, 80, 150],  // 2 light indigo
+        [110, 58, 31],  // 3 deep sienna
+        [148, 82, 41],  // 4 sienna
+        [189, 141, 62], // 5 abaca gold
+        [214, 171, 86], // 6 bright abaca gold
+        [135, 41, 32],  // 7 madder red
+        [173, 59, 44],  // 8 bright madder red
+      ];
+      const PALETTE_CSS = PALETTE.map(c => `rgb(${c[0]},${c[1]},${c[2]})`);
+      const PALETTE_COUNT = PALETTE.length;
+
+      // Warp favours indigo & sienna; weft favours abaca gold & madder red
+      // so warp/weft crossings pop clearly like a real loom.
+      const WARP_BANDS = [0, 1, 1, 2, 0, 3, 4, 1, 0, 5, 1, 2, 3, 0, 7, 1];
+      const WEFT_BANDS = [5, 6, 7, 8, 5, 4, 1, 6, 7, 5, 2, 8, 6, 3, 5, 7];
+
+      const INTRO_END = 2.6;     // total woven-intro duration (< 3 s)
+      const UNRAVEL_MS = 1000;   // burst & unravel duration (~1 s)
+      const SHIMMER_PERIOD = 4.8;
+      const SHIMMER_SWEEP = 1.7;
+
+      let W = 0, H = 0, dpr = 1;
+      let cell = 6, fontSize = 120;
+      let titleBox = { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0 };
+      let warps = [], wefts = [], bridges = [], waves = [];
+
+      let mode = 'intro'; // 'intro' | 'formed' | 'unraveling'
+      let rafId = null;
+      let introStart = 0;
+      let unravelStart = 0;
+      let unravelDone = false;
+      let micReady = false;
+      let lastResizeW = 0, lastResizeH = 0;
+      let wasHidden = overlay.classList.contains('hidden');
+
+      const pointer = {
+        x: 0, y: 0, tx: 0, ty: 0,
+        active: 0, tActive: 0,
+      };
+
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+      const easeOutBack = t => {
+        const c1 = 1.25, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+      const easeInCubic = t => t * t * t;
+
+      // Deterministic pseudo-random so each rebuild feels organically hand-woven.
+      function rand(seed) {
+        const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453123;
+        return x - Math.floor(x);
+      }
+
+      function sizeCanvas() {
+        const rect = overlay.getBoundingClientRect();
+        W = Math.max(1, Math.round(rect.width || window.innerWidth));
+        H = Math.max(1, Math.round(rect.height || window.innerHeight));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        canvas.style.width = W + 'px';
+        canvas.style.height = H + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        lastResizeW = W;
+        lastResizeH = H;
+      }
+
+      function buildSilkWaves() {
+        waves = [];
+        const isMobile = W < 700;
+        const count = isMobile ? 11 : 18;
+        const colors = [1, 2, 5, 6, 4, 7, 0, 8, 5, 1, 3, 6, 2, 7, 4, 5, 0, 8];
+        for (let i = 0; i < count; i++) {
+          const frac = (i + 0.5) / count;
+          // Gently cluster threads more richly through the middle band.
+          const centered = (frac - 0.5);
+          const yNorm = 0.5 + Math.sign(centered) * Math.pow(Math.abs(centered * 2), 0.88) * 0.48;
+          const ci = colors[i % colors.length];
+          waves.push({
+            baseY: yNorm * H,
+            ci,
+            color: PALETTE[ci],
+            alpha: 0.14 + rand(i * 3.7 + 1) * 0.22,
+            width: 0.85 + rand(i * 5.3 + 2) * (isMobile ? 1.25 : 1.75),
+            amp1: (10 + rand(i * 7.1 + 3) * 26) * (isMobile ? 0.72 : 1),
+            amp2: (4 + rand(i * 9.7 + 4) * 14) * (isMobile ? 0.72 : 1),
+            freq1: 0.0032 + rand(i * 11.3 + 5) * 0.0034,
+            freq2: 0.009 + rand(i * 13.1 + 6) * 0.009,
+            speed1: 0.38 + rand(i * 2.9 + 7) * 0.52,
+            speed2: -(0.5 + rand(i * 4.1 + 8) * 0.65),
+            phase: rand(i * 17.3 + 9) * Math.PI * 2,
+            pull: 0.55 + rand(i * 6.7 + 10) * 0.7,
+            dir: yNorm < 0.5 ? -1 : 1,
+          });
+        }
+      }
+
+      function extractWeave(step, boxW, boxH, boxX, boxY) {
+        const off = document.createElement('canvas');
+        off.width = boxW;
+        off.height = boxH;
+        const octx = off.getContext('2d', { willReadFrequently: true });
+        octx.clearRect(0, 0, boxW, boxH);
+
+        const label = 'Sining-Tinig';
+        const family = 'Georgia, "Palatino Linotype", "Book Antiqua", serif';
+        let fs = Math.min(188, Math.max(38, boxH * 0.82));
+        octx.font = `700 ${fs}px ${family}`;
+        const measured = octx.measureText(label).width;
+        const targetW = boxW * 0.96;
+        if (measured > 0) {
+          fs = Math.min(fs, fs * (targetW / measured));
+        }
+        fs = Math.max(34, fs);
+
+        octx.font = `700 ${fs}px ${family}`;
+        octx.textAlign = 'center';
+        octx.textBaseline = 'middle';
+        octx.fillStyle = '#000';
+        const textY = boxH * 0.52;
+        octx.fillText(label, boxW / 2, textY);
+        if (fs < 70) {
+          octx.lineWidth = 0.9;
+          octx.strokeStyle = '#000';
+          octx.strokeText(label, boxW / 2, textY);
+        }
+
+        const img = octx.getImageData(0, 0, boxW, boxH).data;
+        const cols = Math.floor(boxW / step);
+        const rows = Math.floor(boxH / step);
+        const grid = new Uint8Array(cols * rows);
+        const offsetX = Math.floor((boxW - cols * step) * 0.5);
+        const offsetY = Math.floor((boxH - rows * step) * 0.5);
+
+        for (let r = 0; r < rows; r++) {
+          const py = Math.min(boxH - 1, offsetY + Math.floor(r * step + step * 0.5));
+          for (let c = 0; c < cols; c++) {
+            const px = Math.min(boxW - 1, offsetX + Math.floor(c * step + step * 0.5));
+            if (img[(py * boxW + px) * 4 + 3] > 95) {
+              grid[r * cols + c] = 1;
+            }
+          }
+        }
+
+        const tmpWarps = [];
+        const tmpWefts = [];
+        const tmpBridges = [];
+        const cx = boxX + boxW * 0.5;
+        const cy = boxY + boxH * 0.5;
+
+        const addBurst = (t, mx, my, seed) => {
+          let dx = mx - cx;
+          let dy = my - cy;
+          const dist = Math.hypot(dx, dy) || 1;
+          dx /= dist; dy /= dist;
+          const spread = (rand(seed + 11) - 0.5) * 0.95;
+          const cosA = Math.cos(spread), sinA = Math.sin(spread);
+          const rx = dx * cosA - dy * sinA;
+          const ry = dx * sinA + dy * cosA;
+          const power = (Math.max(W, H) * 0.42) + rand(seed + 23) * (Math.max(W, H) * 0.46);
+          t.vx = rx * power;
+          t.vy = ry * power;
+          t.spin = (rand(seed + 31) - 0.5) * 5.2;
+          t.whipFreq = 6 + rand(seed + 37) * 9;
+          t.whipPhase = rand(seed + 41) * Math.PI * 2;
+          t.whipAmp = 14 + rand(seed + 43) * 32;
+          t.uDelay = rand(seed + 47) * 0.14;
+        };
+
+        // Horizontal weft spans
+        let wIdx = 0;
+        for (let r = 0; r < rows; r++) {
+          let c = 0;
+          while (c < cols) {
+            if (!grid[r * cols + c]) { c++; continue; }
+            const c0 = c;
+            while (c + 1 < cols && grid[r * cols + c + 1]) c++;
+            const c1 = c;
+            c++;
+
+            const x0 = boxX + offsetX + c0 * step + step * 0.1;
+            const x1 = boxX + offsetX + (c1 + 1) * step - step * 0.1;
+            const y = boxY + offsetY + (r + 0.5) * step;
+            const seed = wIdx * 1.37 + r * 7.1 + c0 * 0.9;
+            const ci = WEFT_BANDS[(r + Math.floor(r / 3)) % WEFT_BANDS.length];
+            const fromLeft = (r % 2 === 0);
+            const xNorm = clamp(((x0 + x1) * 0.5 - boxX) / boxW, 0, 1);
+            const yNorm = clamp(r / Math.max(1, rows - 1), 0, 1);
+
+            const sx = fromLeft ? -140 - rand(seed + 1) * W * 0.28 : W + 140 + rand(seed + 2) * W * 0.28;
+            const sy = y + (rand(seed + 3) - 0.5) * H * 0.45;
+            const t = {
+              dir: 'weft', r, c0, c1, x0, x1, y,
+              mx: (x0 + x1) * 0.5, my: y,
+              len: x1 - x0,
+              ci,
+              lw: step * (0.5 + rand(seed + 4) * 0.16),
+              sx, sy,
+              arc: (rand(seed + 5) - 0.5) * H * 0.34,
+              delay: 0.32 + xNorm * 0.88 + yNorm * 0.28 + rand(seed + 6) * 0.28,
+              dur: 0.58 + rand(seed + 7) * 0.24,
+              phase: seed,
+            };
+            addBurst(t, t.mx, t.my, seed);
+            tmpWefts.push(t);
+
+            // Over-crossing bridges where weft passes OVER warp: (r + col) % 2 === 0
+            for (let col = c0; col <= c1; col++) {
+              if ((r + col) % 2 === 0 && grid[r * cols + col]) {
+                const bx = boxX + offsetX + (col + 0.5) * step;
+                // Only add a bridge if a warp segment actually intersects here
+                const hasWarp = (r > 0 && grid[(r - 1) * cols + col]) || (r < rows - 1 && grid[(r + 1) * cols + col]);
+                if (hasWarp) {
+                  tmpBridges.push({
+                    x: bx, y, ci, lw: t.lw, thread: t,
+                    half: step * 0.45,
+                  });
+                }
+              }
+            }
+            wIdx++;
+          }
+        }
+
+        // Vertical warp spans
+        let vIdx = 0;
+        for (let c = 0; c < cols; c++) {
+          let r = 0;
+          while (r < rows) {
+            if (!grid[r * cols + c]) { r++; continue; }
+            const r0 = r;
+            while (r + 1 < rows && grid[(r + 1) * cols + c]) r++;
+            const r1 = r;
+            r++;
+
+            const y0 = boxY + offsetY + r0 * step + step * 0.1;
+            const y1 = boxY + offsetY + (r1 + 1) * step - step * 0.1;
+            const x = boxX + offsetX + (c + 0.5) * step;
+            const seed = vIdx * 1.91 + c * 5.3 + r0 * 1.1;
+            const ci = WARP_BANDS[(c + Math.floor(c / 4)) % WARP_BANDS.length];
+            const fromTop = (c % 2 === 0);
+            const xNorm = clamp(c / Math.max(1, cols - 1), 0, 1);
+
+            const sx = x + (rand(seed + 1) - 0.5) * W * 0.32;
+            const sy = fromTop ? -140 - rand(seed + 2) * H * 0.35 : H + 140 + rand(seed + 3) * H * 0.35;
+            const t = {
+              dir: 'warp', c, r0, r1, x, y0, y1,
+              mx: x, my: (y0 + y1) * 0.5,
+              len: y1 - y0,
+              ci,
+              lw: step * (0.5 + rand(seed + 4) * 0.16),
+              sx, sy,
+              arc: (rand(seed + 5) - 0.5) * W * 0.16,
+              delay: xNorm * 1.15 + rand(seed + 6) * 0.28,
+              dur: 0.62 + rand(seed + 7) * 0.26,
+              phase: seed,
+            };
+            addBurst(t, t.mx, t.my, seed);
+            tmpWarps.push(t);
+            vIdx++;
+          }
+        }
+
+        return { fs, warps: tmpWarps, wefts: tmpWefts, bridges: tmpBridges };
+      }
+
+      function buildTitleWeave() {
+        const rect = anchor.getBoundingClientRect();
+        const oRect = overlay.getBoundingClientRect();
+        const boxW = Math.max(220, Math.round(rect.width || W * 0.9));
+        const boxH = Math.max(100, Math.round(rect.height || H * 0.26));
+        const boxX = Math.round(rect.left - oRect.left);
+        const boxY = Math.round(rect.top - oRect.top);
+        titleBox = { x: boxX, y: boxY, w: boxW, h: boxH, cx: boxX + boxW * 0.5, cy: boxY + boxH * 0.5 };
+
+        // Start from a crisp density; cap thread count on giant displays to stay silky at 60 fps.
+        let step = W < 640 ? 4 : W < 1024 ? 5 : 6;
+        let maxThreads = W < 640 ? 520 : 880;
+        let res = extractWeave(step, boxW, boxH, boxX, boxY);
+        while (res.warps.length + res.wefts.length > maxThreads && step < 11) {
+          step += 1;
+          res = extractWeave(step, boxW, boxH, boxX, boxY);
+        }
+
+        cell = step;
+        fontSize = res.fs;
+        warps = res.warps;
+        wefts = res.wefts;
+        bridges = res.bridges;
+      }
+
+      // Smooth traveling wind-ripple displacement for woven cloth.
+      function rippleAt(x, y, t, amt) {
+        if (amt <= 0.0001) return [0, 0];
+        const amp = Math.min(10, fontSize * 0.052) * amt;
+        const w1 = Math.sin(x * 0.0115 - t * 2.1 + y * 0.004);
+        const w2 = Math.sin(x * 0.023 - t * 1.4 - y * 0.01) * 0.4;
+        const dy = (w1 + w2) * amp;
+        const dx = Math.cos(y * 0.019 - t * 1.7 + x * 0.005) * amp * 0.3;
+        return [dx, dy];
+      }
+
+      function drawSilkWaves(t, uProg) {
+        const segs = W < 700 ? 28 : 44;
+        const sigma = Math.max(90, Math.min(W, H) * 0.23);
+        const inv2Sig2 = 1 / (2 * sigma * sigma);
+        const fade = uProg > 0 ? Math.max(0, 1 - easeInCubic(uProg) * 1.15) : 1;
+        if (fade <= 0.005) return;
+
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const xs = new Float32Array(segs + 1);
+        const ys = new Float32Array(segs + 1);
+
+        for (let i = 0; i < waves.length; i++) {
+          const wv = waves[i];
+          const [r, g, b] = wv.color;
+          let maxBoost = 0;
+
+          for (let s = 0; s <= segs; s++) {
+            const x = (s / segs) * (W + 40) - 20;
+            const env = Math.sin((s / segs) * Math.PI);
+            const swell = 0.45 + 0.55 * env;
+            const wave =
+              Math.sin(x * wv.freq1 + t * wv.speed1 + wv.phase) * wv.amp1 * swell +
+              Math.sin(x * wv.freq2 + t * wv.speed2 + wv.phase * 1.7) * wv.amp2 * swell;
+
+            let y = wv.baseY + wave;
+
+            // Gentle bend toward mouse or finger
+            if (pointer.active > 0.01) {
+              const dx = x - pointer.x;
+              const dy = pointer.y - y;
+              const gaus = Math.exp(-(dx * dx) * inv2Sig2);
+              const prox = Math.exp(-(dy * dy) / (2 * (sigma * 1.15) * (sigma * 1.15)));
+              const infl = gaus * (0.3 + 0.7 * prox) * pointer.active * wv.pull;
+              y += dy * infl * 0.48;
+              if (infl > maxBoost) maxBoost = infl;
+            }
+
+            // On click, silk waves part outward with the burst
+            if (uProg > 0) {
+              const e = easeInCubic(uProg);
+              y += wv.dir * e * H * 0.36;
+              y += Math.sin(x * 0.02 + uProg * 9 + wv.phase) * e * 38;
+            }
+
+            xs[s] = x;
+            ys[s] = y;
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(xs[0], ys[0]);
+          for (let s = 1; s < segs; s++) {
+            const mx = (xs[s] + xs[s + 1]) * 0.5;
+            const my = (ys[s] + ys[s + 1]) * 0.5;
+            ctx.quadraticCurveTo(xs[s], ys[s], mx, my);
+          }
+          ctx.lineTo(xs[segs], ys[segs]);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${(wv.alpha + maxBoost * 0.24) * fade})`;
+          ctx.lineWidth = wv.width + maxBoost * 0.85;
+          ctx.stroke();
+        }
+      }
+
+      // Draw a flying thread during intro (p in 0..1)
+      function drawFlyingThread(th, p) {
+        const e = easeOutBack(clamp(p, 0, 1));
+        const alpha = clamp(p * 2.4, 0, 0.96);
+        const tailLag = Math.max(0, 1 - easeOutCubic(clamp(p, 0, 1)));
+        const [r, g, b] = PALETTE[th.ci];
+
+        let ax, ay, bx, by, cx, cy;
+        if (th.dir === 'warp') {
+          ax = th.sx + (th.x - th.sx) * e;
+          ay = th.sy + (th.y0 - th.sy) * e;
+          bx = th.sx + (th.x - th.sx) * e;
+          by = th.sy + (th.y1 - th.sy) * e;
+          const bend = th.arc * tailLag;
+          cx = (ax + bx) * 0.5 + bend;
+          cy = (ay + by) * 0.5;
+        } else {
+          ax = th.sx + (th.x0 - th.sx) * e;
+          ay = th.sy + (th.y - th.sy) * e;
+          bx = th.sx + (th.x1 - th.sx) * e;
+          by = th.sy + (th.y - th.sy) * e;
+          const bend = th.arc * tailLag;
+          cx = (ax + bx) * 0.5;
+          cy = (ay + by) * 0.5 + bend;
+        }
+
+        // Subtle luminous tip trail on fast-moving shuttles
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(cx, cy, bx, by);
+        ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx.lineWidth = th.lw;
+        ctx.stroke();
+
+        if (p > 0.05 && p < 0.85) {
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.quadraticCurveTo(cx, cy, bx, by);
+          ctx.strokeStyle = `rgba(255,244,214,${(1 - p) * 0.25})`;
+          ctx.lineWidth = th.lw * 0.45;
+          ctx.stroke();
+        }
+      }
+
+      // Draw an unraveling/bursting thread (u in 0..1)
+      function drawUnravelThread(th, u) {
+        const lu = clamp((u - th.uDelay) / (1 - th.uDelay), 0, 1);
+        if (lu >= 1) return;
+        const e = Math.pow(lu, 1.55);
+        const alpha = clamp(1 - Math.pow(lu, 1.85), 0, 1);
+        if (alpha <= 0.01) return;
+
+        const ox = th.vx * e;
+        const oy = th.vy * e;
+        const whip = Math.sin(lu * th.whipFreq + th.whipPhase) * th.whipAmp * lu;
+        const half = th.len * 0.5 * (1 + lu * 0.65);
+        const baseAngle = th.dir === 'warp' ? Math.PI * 0.5 : 0;
+        const ang = baseAngle + th.spin * e;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+
+        const mx = th.mx + ox;
+        const my = th.my + oy;
+        const ax = mx - ca * half;
+        const ay = my - sa * half;
+        const bx = mx + ca * half;
+        const by = my + sa * half;
+        const cx = mx - sa * whip;
+        const cy = my + ca * whip;
+
+        const [r, g, b] = PALETTE[th.ci];
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo(cx, cy, bx, by);
+        ctx.strokeStyle = `rgba(${r},${g},${b},${alpha})`;
+        ctx.lineWidth = Math.max(0.8, th.lw * (1 - lu * 0.35));
+        ctx.stroke();
+      }
+
+      // Batched loom rendering for settled threads (genuine over-under crossings + ripple + shimmer)
+      function drawSettledWeave(settledWarps, settledWefts, allSettled, elapsed, rippleAmt) {
+        const lwBase = cell * 0.58;
+        ctx.lineCap = 'round';
+
+        // Prepare color buckets for batched strokes
+        const weftBuckets = Array.from({ length: PALETTE_COUNT }, () => []);
+        const warpBuckets = Array.from({ length: PALETTE_COUNT }, () => []);
+        for (let i = 0; i < settledWefts.length; i++) weftBuckets[settledWefts[i].ci].push(settledWefts[i]);
+        for (let i = 0; i < settledWarps.length; i++) warpBuckets[settledWarps[i].ci].push(settledWarps[i]);
+
+        // Pass 1: Weft threads (under layer)
+        ctx.lineWidth = lwBase;
+        for (let ci = 0; ci < PALETTE_COUNT; ci++) {
+          const list = weftBuckets[ci];
+          if (!list.length) continue;
+          ctx.beginPath();
+          for (let i = 0; i < list.length; i++) {
+            const th = list[i];
+            const d0 = rippleAt(th.x0, th.y, elapsed, rippleAmt);
+            const dm = rippleAt(th.mx, th.y, elapsed, rippleAmt);
+            const d1 = rippleAt(th.x1, th.y, elapsed, rippleAmt);
+            ctx.moveTo(th.x0 + d0[0], th.y + d0[1]);
+            ctx.quadraticCurveTo(th.mx + dm[0], th.y + dm[1], th.x1 + d1[0], th.y + d1[1]);
+          }
+          ctx.strokeStyle = PALETTE_CSS[ci];
+          ctx.stroke();
+        }
+
+        // Pass 2: Warp threads (cross over weft)
+        for (let ci = 0; ci < PALETTE_COUNT; ci++) {
+          const list = warpBuckets[ci];
+          if (!list.length) continue;
+          ctx.beginPath();
+          for (let i = 0; i < list.length; i++) {
+            const th = list[i];
+            const d0 = rippleAt(th.x, th.y0, elapsed, rippleAmt);
+            const dm = rippleAt(th.x, th.my, elapsed, rippleAmt);
+            const d1 = rippleAt(th.x, th.y1, elapsed, rippleAmt);
+            ctx.moveTo(th.x + d0[0], th.y0 + d0[1]);
+            ctx.quadraticCurveTo(th.x + dm[0], th.my + dm[1], th.x + d1[0], th.y1 + d1[1]);
+          }
+          ctx.strokeStyle = PALETTE_CSS[ci];
+          ctx.stroke();
+        }
+
+        // Pass 3: Weft over-bridges where (row + col) % 2 === 0 → unmistakable over/under loom texture
+        const bridgeBuckets = Array.from({ length: PALETTE_COUNT }, () => []);
+        ctx.beginPath();
+        for (let i = 0; i < bridges.length; i++) {
+          const br = bridges[i];
+          if (!allSettled && !br.thread._settled) continue;
+          const d = rippleAt(br.x, br.y, elapsed, rippleAmt);
+          const bx = br.x + d[0];
+          const by = br.y + d[1];
+          // Soft crease shadow behind the over-crossing
+          ctx.moveTo(bx - br.half * 1.15, by + lwBase * 0.24);
+          ctx.lineTo(bx + br.half * 1.15, by + lwBase * 0.24);
+          bridgeBuckets[br.ci].push([bx - br.half, by, bx + br.half, by]);
+        }
+        ctx.strokeStyle = 'rgba(26, 16, 10, 0.2)';
+        ctx.lineWidth = lwBase * 0.92;
+        ctx.stroke();
+
+        ctx.lineWidth = lwBase * 1.02;
+        for (let ci = 0; ci < PALETTE_COUNT; ci++) {
+          const segs = bridgeBuckets[ci];
+          if (!segs.length) continue;
+          ctx.beginPath();
+          for (let i = 0; i < segs.length; i++) {
+            const s = segs[i];
+            ctx.moveTo(s[0], s[1]);
+            ctx.lineTo(s[2], s[3]);
+          }
+          ctx.strokeStyle = PALETTE_CSS[ci];
+          ctx.stroke();
+        }
+
+        // Pass 4: Slow diagonal silk shimmer sweeping across formed letters
+        if (!reducedMotion && elapsed > 2.2) {
+          const cycle = (elapsed - 2.2) % SHIMMER_PERIOD;
+          if (cycle < SHIMMER_SWEEP) {
+            const p = cycle / SHIMMER_SWEEP;
+            const bandW = Math.max(85, titleBox.w * 0.16);
+            const sx = titleBox.x - bandW + p * (titleBox.w + bandW * 2.2);
+
+            ctx.lineWidth = lwBase * 0.85;
+            for (let pass = 0; pass < 2; pass++) {
+              const list = pass === 0 ? settledWefts : settledWarps;
+              ctx.beginPath();
+              let hit = false;
+              for (let i = 0; i < list.length; i++) {
+                const th = list[i];
+                const proj = th.mx + (th.my - titleBox.cy) * 0.42;
+                const dist = Math.abs(proj - sx);
+                if (dist > bandW) continue;
+                hit = true;
+                if (pass === 0) {
+                  const d0 = rippleAt(th.x0, th.y, elapsed, rippleAmt);
+                  const d1 = rippleAt(th.x1, th.y, elapsed, rippleAmt);
+                  ctx.moveTo(th.x0 + d0[0], th.y + d0[1]);
+                  ctx.lineTo(th.x1 + d1[0], th.y + d1[1]);
+                } else {
+                  const d0 = rippleAt(th.x, th.y0, elapsed, rippleAmt);
+                  const d1 = rippleAt(th.x, th.y1, elapsed, rippleAmt);
+                  ctx.moveTo(th.x + d0[0], th.y0 + d0[1]);
+                  ctx.lineTo(th.x + d1[0], th.y1 + d1[1]);
+                }
+              }
+              if (hit) {
+                const peak = Math.sin(p * Math.PI);
+                ctx.strokeStyle = `rgba(255, 245, 214, ${0.42 * peak})`;
+                ctx.stroke();
+              }
+            }
+          }
+        }
+      }
+
+      function render(now) {
+        ctx.clearRect(0, 0, W, H);
+
+        // Smooth pointer tracking
+        pointer.x += (pointer.tx - pointer.x) * 0.14;
+        pointer.y += (pointer.ty - pointer.y) * 0.14;
+        pointer.active += (pointer.tActive - pointer.active) * 0.08;
+
+        const elapsed = (now - introStart) / 1000;
+
+        if (mode === 'unraveling') {
+          const u = clamp((now - unravelStart) / UNRAVEL_MS, 0, 1);
+          drawSilkWaves(elapsed, u);
+          ctx.lineCap = 'round';
+          for (let i = 0; i < wefts.length; i++) drawUnravelThread(wefts[i], u);
+          for (let i = 0; i < warps.length; i++) drawUnravelThread(warps[i], u);
+
+          if (u >= 1) {
+            unravelDone = true;
+            if (micReady) {
+              overlay.classList.add('hidden');
+              overlay.classList.remove('unraveling');
+            }
+            stopLoop();
+            return;
+          }
+          return;
+        }
+
+        // Background sound-wave silk threads
+        drawSilkWaves(elapsed, 0);
+
+        if (mode === 'formed') {
+          const rippleAmt = reducedMotion ? 0 : clamp((elapsed - 2.05) / 0.85, 0, 1);
+          drawSettledWeave(warps, wefts, true, elapsed, rippleAmt);
+          return;
+        }
+
+        // Intro mode: flying threads weaving into place
+        const settledWarps = [];
+        const settledWefts = [];
+        const flying = [];
+        let allDone = true;
+
+        for (let i = 0; i < wefts.length; i++) {
+          const th = wefts[i];
+          const p = (elapsed - th.delay) / th.dur;
+          if (p >= 1) {
+            th._settled = true;
+            settledWefts.push(th);
+          } else {
+            th._settled = false;
+            allDone = false;
+            if (p > 0) flying.push([th, p]);
+          }
+        }
+        for (let i = 0; i < warps.length; i++) {
+          const th = warps[i];
+          const p = (elapsed - th.delay) / th.dur;
+          if (p >= 1) {
+            th._settled = true;
+            settledWarps.push(th);
+          } else {
+            th._settled = false;
+            allDone = false;
+            if (p > 0) flying.push([th, p]);
+          }
+        }
+
+        if (settledWarps.length || settledWefts.length) {
+          const rippleAmt = clamp((elapsed - 2.05) / 0.85, 0, 1);
+          drawSettledWeave(settledWarps, settledWefts, allDone, elapsed, rippleAmt);
+        }
+        if (flying.length) {
+          ctx.lineCap = 'round';
+          for (let i = 0; i < flying.length; i++) {
+            drawFlyingThread(flying[i][0], flying[i][1]);
+          }
+        }
+
+        if (allDone || elapsed >= INTRO_END) {
+          mode = 'formed';
+          for (let i = 0; i < wefts.length; i++) wefts[i]._settled = true;
+          for (let i = 0; i < warps.length; i++) warps[i]._settled = true;
+        }
+      }
+
+      function renderStatic() {
+        mode = 'formed';
+        for (let i = 0; i < wefts.length; i++) wefts[i]._settled = true;
+        for (let i = 0; i < warps.length; i++) warps[i]._settled = true;
+        ctx.clearRect(0, 0, W, H);
+        drawSilkWaves(0.8, 0);
+        drawSettledWeave(warps, wefts, true, 0, 0);
+      }
+
+      function tick(now) {
+        rafId = null;
+        if (overlay.classList.contains('hidden') || document.hidden || reducedMotion) return;
+        render(now);
+        if (mode !== 'unraveling' || !unravelDone) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function startLoop() {
+        if (reducedMotion) {
+          stopLoop();
+          renderStatic();
+          return;
+        }
+        if (rafId !== null || overlay.classList.contains('hidden') || document.hidden) return;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function initScene(replayIntro) {
+        sizeCanvas();
+        buildSilkWaves();
+        buildTitleWeave();
+        pointer.x = pointer.tx = W * 0.5;
+        pointer.y = pointer.ty = H * 0.5;
+        unravelDone = false;
+        micReady = false;
+        overlay.classList.remove('unraveling');
+
+        if (reducedMotion) {
+          overlay.classList.add('instant-ui');
+          stopLoop();
+          renderStatic();
+          return;
+        }
+
+        if (replayIntro) {
+          overlay.classList.remove('instant-ui');
+          mode = 'intro';
+          introStart = performance.now();
+        } else {
+          overlay.classList.add('instant-ui');
+          mode = 'formed';
+          introStart = performance.now() - 2800;
+          for (let i = 0; i < wefts.length; i++) wefts[i]._settled = true;
+          for (let i = 0; i < warps.length; i++) warps[i]._settled = true;
+        }
+        startLoop();
+      }
+
+      // Click triggers burst & unravel without delaying startMic() or captions.js
+      startBtn.addEventListener('click', () => {
+        if (reducedMotion) {
+          unravelDone = true;
+          return;
+        }
+        mode = 'unraveling';
+        unravelStart = performance.now();
+        unravelDone = false;
+        micReady = false;
+        overlay.classList.add('unraveling');
+        startLoop();
+      });
+
+      // Public hooks for startMic()
+      window.heroIntro = {
+        finish() {
+          micReady = true;
+          if (reducedMotion || unravelDone || mode !== 'unraveling') {
+            stopLoop();
+            overlay.classList.remove('unraveling');
+            overlay.classList.add('hidden');
+          }
+        },
+        restore() {
+          micReady = false;
+          unravelDone = false;
+          overlay.classList.remove('unraveling');
+          overlay.classList.remove('hidden');
+          overlay.classList.add('instant-ui');
+          mode = 'formed';
+          introStart = performance.now() - 2800;
+          for (let i = 0; i < wefts.length; i++) wefts[i]._settled = true;
+          for (let i = 0; i < warps.length; i++) warps[i]._settled = true;
+          if (W !== lastResizeW || H !== lastResizeH || !warps.length) {
+            buildSilkWaves();
+            buildTitleWeave();
+          }
+          startLoop();
+        },
+      };
+
+      // Pointer / touch attraction for background silk waves
+      const onPointerMove = e => {
+        const pt = e.touches ? e.touches[0] : e;
+        if (!pt) return;
+        pointer.tx = pt.clientX;
+        pointer.ty = pt.clientY;
+        pointer.tActive = 1;
+      };
+      const onPointerLeave = () => { pointer.tActive = 0; };
+      overlay.addEventListener('pointermove', onPointerMove, { passive: true });
+      overlay.addEventListener('pointerdown', onPointerMove, { passive: true });
+      overlay.addEventListener('pointerleave', onPointerLeave, { passive: true });
+      overlay.addEventListener('pointercancel', onPointerLeave, { passive: true });
+      overlay.addEventListener('touchmove', onPointerMove, { passive: true });
+
+      // Stop loop whenever #overlay is hidden; restart if it returns (e.g. mic lost)
+      const observer = new MutationObserver(() => {
+        const isHidden = overlay.classList.contains('hidden') || overlay.style.display === 'none';
+        if (isHidden && !wasHidden) {
+          wasHidden = true;
+          stopLoop();
+        } else if (!isHidden && wasHidden) {
+          wasHidden = false;
+          initScene(true);
+        }
+      });
+      observer.observe(overlay, { attributes: true, attributeFilter: ['class', 'style'] });
+
+      // Pause/resume on tab visibility changes
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopLoop();
+        } else if (!overlay.classList.contains('hidden') && !unravelDone) {
+          if (mode === 'formed') introStart = performance.now() - 2800;
+          startLoop();
+        }
+      });
+
+      // Responsive resize while overlay is visible
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        if (overlay.classList.contains('hidden')) return;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          if (overlay.classList.contains('hidden')) return;
+          const keepFormed = mode === 'formed' || reducedMotion;
+          sizeCanvas();
+          buildSilkWaves();
+          buildTitleWeave();
+          if (reducedMotion) renderStatic();
+          else if (keepFormed) {
+            mode = 'formed';
+            introStart = performance.now() - 2800;
+            for (let i = 0; i < wefts.length; i++) wefts[i]._settled = true;
+            for (let i = 0; i < warps.length; i++) warps[i]._settled = true;
+            startLoop();
+          }
+        }, 90);
+      });
+
+      // Live reduced-motion preference changes
+      const onMotionChange = e => {
+        reducedMotion = e.matches;
+        if (overlay.classList.contains('hidden')) return;
+        if (reducedMotion) {
+          stopLoop();
+          overlay.classList.add('instant-ui');
+          renderStatic();
+        } else {
+          initScene(false);
+        }
+      };
+      if (motionMQ.addEventListener) motionMQ.addEventListener('change', onMotionChange);
+      else if (motionMQ.addListener) motionMQ.addListener(onMotionChange);
+
+      // Wait briefly for web/system layout to settle before first build
+      initScene(true);
+    })();
+  </script>
+
+  <script src="captions.js"></script>
+</body>
+</html>
