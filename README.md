@@ -3,7 +3,7 @@
 </div>
 
 <p align="center">
-  <strong>Sining-Tinig</strong> is an interactive, voice-driven generative textile web experience inspired by <strong>Batangas <em>hablon</em></strong> handloom weaving. Speak, hum, or sing into your microphone to weave organic earth-and-indigo brushstrokes across an unbleached abaca canvas — while your spoken words are woven directly onto the cloth as live captions.
+  <strong>Sining-Tinig</strong> is an interactive, voice-driven generative textile web experience inspired by <strong>Batangas <em>hablon</em></strong> handloom weaving. Speak, hum, or sing into your microphone to weave organic earth-and-indigo brushstrokes across an unbleached abaca canvas — while your spoken words are woven directly onto the cloth as live captions
 </p>
 
 ---
